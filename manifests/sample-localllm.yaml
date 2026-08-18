@@ -1,0 +1,21 @@
+apiVersion: ai.example.io/v1
+kind: LocalLLM
+metadata:
+  name: mistral-7b
+spec:
+  model: mistral
+  modelVersion: "7b-instruct"
+  gpuCount: 2
+  servingType: "vllm"
+  storageClass: "fast-ssd"
+  replicas: 1
+  maxContextLength: 32768
+  accessMode: "readWriteMany"
+  quantization: "fp16"
+  autoDownload: true
+  endpoint:
+    type: "ClusterIP"
+    port: 8000
+  source:
+    url: "https://huggingface.co/mistralai/Mistral-7B-Instruct-v0.2"
+    secretName: "hf-credentials"

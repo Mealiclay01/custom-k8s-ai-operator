@@ -1,0 +1,4 @@
+build/
+local_llm_operator
+operator_tests
+.DS_Store

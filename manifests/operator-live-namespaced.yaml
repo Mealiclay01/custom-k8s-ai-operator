@@ -1,0 +1,79 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: local-llm
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: local-llm-operator
+  namespace: local-llm
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: local-llm-operator
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "services", "persistentvolumeclaims", "nodes", "events", "secrets"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: ["ai.example.io"]
+    resources: ["localllms", "localllms/status"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: local-llm-operator
+subjects:
+  - kind: ServiceAccount
+    name: local-llm-operator
+    namespace: local-llm
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: local-llm-operator
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: local-llm-operator
+  namespace: local-llm
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: local-llm-operator
+  template:
+    metadata:
+      labels:
+        app: local-llm-operator
+    spec:
+      serviceAccountName: local-llm-operator
+      containers:
+        - name: operator
+          image: local-llm-operator:latest
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: K8S_CLUSTER_URL
+              value: "https://kubernetes.default.svc"
+            - name: K8S_SERVICE_ACCOUNT_TOKEN
+              value: "/var/run/secrets/kubernetes.io/serviceaccount/token"
+            - name: LOCAL_LLM_NAMESPACE
+              value: "local-llm"
+            - name: LOCAL_LLM_MODEL_CACHE_ROOT
+              value: "/var/lib/local-llm-models"
+          command: ["/app/build/local_llm_operator"]
+          args: ["--watch", "--interval", "5"]
+          ports:
+            - containerPort: 8080
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "256Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"

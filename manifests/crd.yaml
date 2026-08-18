@@ -1,0 +1,85 @@
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: localllms.ai.example.io
+spec:
+  group: ai.example.io
+  names:
+    kind: LocalLLM
+    plural: localllms
+    singular: localllm
+    shortNames:
+      - llm
+  scope: Namespaced
+  versions:
+    - name: v1
+      served: true
+      storage: true
+      schema:
+        openAPIV3Schema:
+          type: object
+          required:
+            - spec
+          properties:
+            spec:
+              type: object
+              required:
+                - model
+                - gpuCount
+                - servingType
+              properties:
+                model:
+                  type: string
+                modelVersion:
+                  type: string
+                gpuCount:
+                  type: integer
+                  minimum: 1
+                  maximum: 8
+                replicas:
+                  type: integer
+                  minimum: 1
+                  maximum: 10
+                servingType:
+                  type: string
+                storageClass:
+                  type: string
+                accessMode:
+                  type: string
+                quantization:
+                  type: string
+                autoDownload:
+                  type: boolean
+                endpoint:
+                  type: object
+                  properties:
+                    type:
+                      type: string
+                    port:
+                      type: integer
+                    host:
+                      type: string
+                source:
+                  type: object
+                  properties:
+                    url:
+                      type: string
+                    secretName:
+                      type: string
+            status:
+              type: object
+              properties:
+                phase:
+                  type: string
+                observedGeneration:
+                  type: integer
+                availableReplicas:
+                  type: integer
+                endpoint:
+                  type: string
+                conditions:
+                  type: array
+                  items:
+                    type: object
+      subresources:
+        status: {}
